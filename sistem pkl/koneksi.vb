@@ -9,7 +9,7 @@ Public Class koneksi
     Public Shared CurrentRole As String
 
     Public Function GetConn() As MySqlConnection
-        Dim connString As String = "Server=localhost;Database=pbl;Uid=root;Pwd=;"
+        Dim connString As String = "Server=localhost;Database=pbl_semester3;Uid=root;Pwd=;"
         conn = New MySqlConnection(connString)
         Return conn
     End Function
@@ -18,7 +18,7 @@ Public Class koneksi
         Dim db As MySqlConnection = GetConn()
         Try
             db.Open()
-            MessageBox.Show("Koneksi ke Database MySQL (pbl) Berhasil!", "Status Koneksi", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            MessageBox.Show("Koneksi ke Database MySQL (pbl_semester3) Berhasil!", "Status Koneksi", MessageBoxButtons.OK, MessageBoxIcon.Information)
             db.Close()
         Catch ex As Exception
             MessageBox.Show("Koneksi Gagal! Pesan Error: " & ex.Message, "Error Koneksi", MessageBoxButtons.OK, MessageBoxIcon.Error)

@@ -189,10 +189,11 @@ Public Class FormMonitoringPlotting
                     "WHERE 1=1 "
 
                 If rbBimbinganSaya.Checked Then
-                    If koneksi.CurrentRole = "dospem" Then
-                        sql &= " AND p.dosbing_terpilih = @userId "
-                    ElseIf koneksi.CurrentRole = "industri" Then
-                        sql &= " AND p.pembimbing_industri_id = @userId "
+                    Dim roleAktif As String = koneksi.CurrentRole.ToLower()
+                    If roleAktif = "dospem" OrElse roleAktif = "dosen" Then
+                        sql &= " AND (p.dosbing_terpilih = @userId OR d.user_id = (SELECT id FROM users WHERE email = @userId LIMIT 1)) "
+                    ElseIf roleAktif = "industri" OrElse roleAktif = "pembimbing_industri" Then
+                        sql &= " AND p.instansi_id = (SELECT pi2.instansi_id FROM pembimbing_industri pi2 INNER JOIN users u2 ON u2.id = pi2.user_id WHERE u2.email = @userId LIMIT 1) "
                     End If
                 ElseIf rbSudahAda.Checked Then
                     sql &= " AND p.dosbing_terpilih IS NOT NULL AND p.pembimbing_industri_id IS NOT NULL "

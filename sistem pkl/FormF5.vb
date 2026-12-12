@@ -28,7 +28,7 @@ Public Class FormF5
             LoadProfilMahasiswa(koneksi.CurrentUsername)
             LoadNilaiF5(koneksi.CurrentUsername)
 
-        ElseIf koneksi.CurrentRole = "industri" Then
+        ElseIf koneksi.CurrentRole = "industri" OrElse koneksi.CurrentRole = "pembimbing_industri" Then
             lblPilihMhs.Visible = True
             cmbMahasiswa.Visible = True
             btnSimpan.Visible = True
@@ -83,12 +83,14 @@ Public Class FormF5
             isLoadingData = True
             Using conn As MySqlConnection = db.GetConn()
                 conn.Open()
-                Dim query As String = "SELECT p.nim, CONCAT(m.nama_lengkap, ' (', p.nim, ')') AS tampilan " &
+                Dim query As String = "SELECT DISTINCT p.nim, CONCAT(m.nama_lengkap, ' (', p.nim, ')') AS tampilan " &
                                       "FROM pengajuan_pkl p " &
                                       "INNER JOIN mahasiswa m ON m.nim = p.nim " &
-                                      "WHERE p.pembimbing_industri_id = @id"
+                                      "INNER JOIN pembimbing_industri pi ON (pi.id = p.pembimbing_industri_id OR pi.instansi_id = p.instansi_id) " &
+                                      "INNER JOIN users u ON u.id = pi.user_id " &
+                                      "WHERE u.email = @loginUser OR CAST(pi.id AS CHAR) = @loginUser"
                 Using da As New MySqlDataAdapter(query, conn)
-                    da.SelectCommand.Parameters.AddWithValue("@id", koneksi.CurrentUsername)
+                    da.SelectCommand.Parameters.AddWithValue("@loginUser", koneksi.CurrentUsername)
                     Dim dt As New DataTable()
                     da.Fill(dt)
 
@@ -265,6 +267,17 @@ Public Class FormF5
                     cmd.ExecuteNonQuery()
                 End Using
 
+                ' Ambil ID integer pembimbing_industri dari email yang login
+                Dim pembimbingIndIdObj As Object = DBNull.Value
+                Dim qIndId As String = "SELECT pi.id FROM pembimbing_industri pi INNER JOIN users u ON u.id = pi.user_id WHERE u.email = @loginUser OR CAST(pi.id AS CHAR) = @loginUser LIMIT 1"
+                Using cmdInd As New MySqlCommand(qIndId, conn)
+                    cmdInd.Parameters.AddWithValue("@loginUser", koneksi.CurrentUsername)
+                    Dim resInd = cmdInd.ExecuteScalar()
+                    If resInd IsNot Nothing AndAlso resInd IsNot DBNull.Value Then
+                        pembimbingIndIdObj = Convert.ToInt32(resInd)
+                    End If
+                End Using
+
                 ' Sinkronisasi ke tabel penilaian_pkl menggunakan Fuzzy Mamdani (jika F6 sudah dinilai)
                 Dim qPid As String = "SELECT id FROM pengajuan_pkl WHERE nim = @nim LIMIT 1"
                 Dim pid As Object = Nothing
@@ -322,7 +335,7 @@ Public Class FormF5
 
                     Using cmdSync As New MySqlCommand(qSync, conn)
                         cmdSync.Parameters.AddWithValue("@pid", pid)
-                        cmdSync.Parameters.AddWithValue("@idInd", koneksi.CurrentUsername)
+                        cmdSync.Parameters.AddWithValue("@idInd", pembimbingIndIdObj)
                         cmdSync.Parameters.AddWithValue("@ss", skorSS)
                         cmdSync.Parameters.AddWithValue("@hs", skorHS)
                         cmdSync.Parameters.AddWithValue("@totF5", totalNilai)
